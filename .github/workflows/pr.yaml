@@ -36,7 +36,7 @@ permissions: {}
 
 jobs:
   # Cheap filter to avoid building for external contributors until a maintainer posts
-  # `/ok-to-review <sha>`. Not a security boundary: review-processing/review re-checks it.
+  # `/ok-to-review <sha>`. Not a security boundary: dispatch.yaml re-checks it.
   gate:
     if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-26.04
@@ -65,11 +65,12 @@ jobs:
           if has_write "$PR_AUTHOR"; then
             ok=true
           else
-            # /ok-to-review <sha> comments matching this commit, from users with write access
+            # /ok-to-review <sha> comments matching this commit, from users with write access.
+            # The whole body must match.
             while read -r login; do
               if [[ -n "$login" ]] && has_write "$login"; then ok=true; break; fi
-            done < <(gh api "repos/$REPO/issues/$PR_NUMBER/comments" --paginate --jq '.[] | "\(.user.login) \(.body)"' \
-              | sed -nE 's/^([^ ]+) \/ok-to-review ([0-9a-f]{7,40})[[:space:]]*$/\1 \2/p' \
+            done < <(gh api "repos/$REPO/issues/$PR_NUMBER/comments" --paginate --jq '.[] | select(.body | test("^/ok-to-review [0-9a-f]{40}\\s*$")) | "\(.user.login) \(.body)"' \
+              | sed -nE 's/^([^ ]+) \/ok-to-review ([0-9a-f]{40})[[:space:]]*$/\1 \2/p' \
               | while read -r login sha; do if [[ "$HEAD_SHA" == "$sha"* ]]; then echo "$login"; fi; done | sort -u)
           fi
           if [[ "$ok" != true ]]; then
