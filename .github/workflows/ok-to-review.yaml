@@ -61,8 +61,8 @@ jobs:
             || echo "::warning::Could not add the $1 reaction"; }
           accepted=false
           trap 'if [[ "$accepted" == true ]]; then react +1; else react -1; fi' EXIT
-          if [[ ! "$COMMENT_BODY" =~ ^/ok-to-review\ ([0-9a-f]{7,40})[[:space:]]*$ ]]; then
-            echo "::notice::Usage: /ok-to-review <commit sha>"
+          if [[ ! "$COMMENT_BODY" =~ ^/ok-to-review\ ([0-9a-f]{40})[[:space:]]*$ ]]; then
+            echo "::notice::Usage: /ok-to-review <full 40-character commit sha>"
             exit 0
           fi
           wanted=${BASH_REMATCH[1]}
